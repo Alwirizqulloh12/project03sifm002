@@ -1,4 +1,2 @@
-app.js
-
 //
-import 'bootstrap';
+  import 'bootstrap';
