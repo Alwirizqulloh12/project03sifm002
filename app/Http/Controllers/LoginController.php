@@ -15,31 +15,47 @@ class LoginController extends Controller
     {
         if (Auth::check()) {
             return redirect()->route('admin.home');
-        } else {
-            return view('login');
         }
+
+        return view('login');
     }
 
     public function actionLogin(Request $request)
     {
-        $credentials = [
-            'email' => $request->input('email'),
-            'password' => $request->input('password')
-        ];
+        $credentials = $request->validate([
+            'email' => 'required|email',
+            'password' => 'required',
+        ]);
 
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
-            
-            return redirect()->intended(route('admin.home'));
-        } else {
-            Session::flash('error', 'Invalid Email or Password');
+            /** @var User $user */
+            $user = Auth::user();
+            $user->tokens()->where('name', 'web_admin_token')->delete();
+            $token = $user->createToken('web_admin_token')->plainTextToken;
+            session(['api_token' => $token]);
 
-            return redirect('/login');
+            return redirect()->intended('/admin');
         }
+
+        // if (Auth::attempt($credentials)) {
+        //     $request->session()->regenerate();
+        //     return redirect()->intended(route('admin.home'));
+        // }
+
+        // Session::flash('error', 'Invalid Email or Password');
+        // return redirect('/login');
     }
 
     public function logout(Request $request)
+
     {
+        if (Auth::check()) {
+            /** @var User $user */
+            $user = Auth::user();
+            $user->tokens()->where('name', 'web_admin_token')->delete();
+        }
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
@@ -49,28 +65,33 @@ class LoginController extends Controller
 
     public function register(Request $request)
     {
-        $validatedData = Validator::make($request->all(), [
+        
+        $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|confirmed',
+            'email' => 'required|string|email|max:255|unique:users,email',
+            'password' => 'required|string|min:8|confirmed',
         ]);
 
-        if ($validatedData->fails()) {
-            return redirect()->back()->withErrors($validatedData)->withInput();
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Validasi gagal',
+                'errors' => $validator->errors(),
+            ], 422);
         }
 
         try {
             $user = User::create([
                 'name' => $request->input('name'),
                 'email' => $request->input('email'),
-                'password' => bcrypt($request->input('password')),
+                'password' => Hash::make($request->input('password')),
             ]);
 
             $token = $user->createToken('auth_token')->plainTextToken;
 
             return response()->json([
                 'status' => true,
-                'message' => 'User berhasil didaftarkan',
+                'message' => 'User Berhasil ditambahkan',
                 'user' => $user,
                 'access_token' => $token,
                 'token_type' => 'Bearer',
@@ -78,7 +99,7 @@ class LoginController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'status' => false,
-                'message' => 'Gagal mendaftarkan user',
+                'message' => 'User gagal ditambahkan',
                 'error' => $e->getMessage(),
             ], 500);
         }
@@ -86,50 +107,46 @@ class LoginController extends Controller
 
     public function loginApi(Request $request)
     {
-        $credentials = $request->validate([
+        
+        $request->validate([
             'email' => 'required|email',
             'password' => 'required',
         ]);
 
         $user = User::where('email', $request->email)->first();
 
-        if (! $user || ! Hash::check($request->password, $user->password)) {
-            return response()->json(
-                [
-                    'success' => false,
-                    'message' => 'Email atau password salah.',
-                ],
-                401
-            );
+        if (!$user || !Hash::check($request->password, $user->password)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Email atau password salah',
+            ], 401);
         }
 
         $token = $user->createToken('auth_token')->plainTextToken;
 
-        return response()->json(
-            [
-                'message' => 'Login berhasil.',
-                'access_token' => $token,
-                'token_type' => 'Bearer',
-                'user' => [
-                    'id' => $user->id,
-                    'name' => $user->name,
-                    'email' => $user->email,
-                    'phone' => $user->phone,
-                    'address' => $user->address,
-                    'role' => $user->role,
-                ],
-            ]
-        );
+        return response()->json([
+            'success' => true,
+            'message' => 'Login Berhasil',
+            'access_token' => $token,
+            'token_type' => 'Bearer',
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'address' => $user->address,
+                'role' => $user->role,
+            ],
+        ]);
     }
 
     public function logoutApi(Request $request)
     {
         $request->user()->currentAccessToken()->delete();
 
-        return response()->json(
-            [
-                'message' => 'Logout berhasil.',
-            ]
-        );
+        return response()->json([
+            'success' => true,
+            'message' => 'Logout Berhasil',
+        ]);
     }
 }

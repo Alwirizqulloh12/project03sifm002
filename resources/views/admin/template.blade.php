@@ -5,11 +5,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <meta name="api-token" content="{{ session('api_token') }}">
     <title>Document</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="stylesheet" href="{{ asset('DataTables/datatables.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('DataTables/toastr.min.css') }}">
     <script src="{{ asset('DataTables/jquery-3.6.1.js') }}"></script>
     <script src="{{ asset('DataTables/datatables.min.js') }}"></script>
+    <script src="{{ asset('DataTables/toastr.min.js') }}"></script>
+    <script>
+        const API_TOKEN = "{{ session('api_token') }}";
+    </script>
 </head>
 <style>
     body {
@@ -66,27 +72,26 @@
             <li class="nav-item">
                 <a class="nav-link text-white" href="{{ route('admin.projects.index') }}">Projects</a>
             </li>
+            <li class="nav-item">
+                <a class="nav-link text-white" href="{{ route('admin.users.index') }}">Users</a>
+            </li>
+            <div class="p-3 border-top border-secondary">
+                <a href="{{ route('logout') }}" class="btn btn-danger w-100 btn-sm">Logout</a>
+            </div>
         </ul>
-        <div class="p-3 border-top border-secondary">
-            <a href="{{ route('logout') }}" class="btn btn-danger w-100">Logout</a>
-        </div>
     </div>
-
     <div class="admin-content">
         <div
-            class="d-flex justify-content-between align-items-center pb-3 mb-4 border-bottom">
+            class="d-flex justify-content-between align-items-center pb-3 mb-4 border-bottom bg-white rounded shadow-sm">
             <h3 class="fw-bold mb-0">Admin Dashboard</h3>
-            <span class="text-muted fw-semibold">Halo, 
-                {{ Auth::user()->name }}
-            </span>
+            <span class="text-muted fw-semibold">Halo, {{ Auth::user()->name }}</span>
         </div>
         @if (session('success'))
-            <div class="alert alert-success" role="alert">
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
                 {{ session('success') }}
                 <button class="btn-close" type="button" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
         @endif
-
         @yield('content')
     </div>
     @stack('scripts')

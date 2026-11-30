@@ -9,6 +9,7 @@
                     <a href="{{ route('admin.projects.pdf') }}" class="btn btn-danger" target="_blank">Ekport Pdf</a>
                     <a href="{{ route('admin.projects.create') }}" class="btn btn-primary">Tambah Data</a>
                 </div>
+
             </div>
             <div class="table-responsive">
                 <table class="table table-bordered w-100" id="tb_project">

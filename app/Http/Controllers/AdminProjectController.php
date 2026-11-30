@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Project;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class AdminProjectController extends Controller
 {
@@ -127,7 +127,7 @@ class AdminProjectController extends Controller
             ->setPaper('a4', 'landscape')
             ->setOption([
                 'chroot' => public_path(),
-                'isRemoteEnable' => true,
+                'isRemoteEnabled' => true,
             ]);
 
         return $pdf->stream('projects.pdf');
